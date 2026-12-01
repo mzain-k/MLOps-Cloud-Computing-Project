@@ -1,0 +1,22 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: digits-serving
+spec:
+  scaleTargetRef:
+    name: digits-serving
+  minReplicaCount: 1
+  maxReplicaCount: 5
+  pollingInterval: 10
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 60
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus.default.svc.cluster.local:9090
+        query: sum(rate(predict_requests_total[30s]))
+        threshold: "40"
+        ignoreNullValues: "true"
