@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MLOps Platform</title>
+    <style>
+        :root {
+            --bg: #f6f7f9;
+            --card: #fff;
+            --text: #1f2933;
+            --muted: #667085;
+            --line: #e4e7ec;
+            --accent: #2563eb;
+            --ok: #16a34a;
+            --bad: #dc2626;
+            --run: #d97706;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #111827;
+                --card: #1f2937;
+                --text: #e5e7eb;
+                --muted: #9ca3af;
+                --line: #374151;
+                --accent: #60a5fa;
+                --ok: #4ade80;
+                --bad: #f87171;
+                --run: #fbbf24;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--line);
+            background: var(--card);
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            font-size: 18px;
+            margin: 0;
+        }
+
+        nav button {
+            background: none;
+            border: 0;
+            padding: 8px 12px;
+            font-size: 15px;
+            color: var(--muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+
+        nav button.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        header .links {
+            margin-left: auto;
+            font-size: 14px;
+        }
+
+        header .links a {
+            color: var(--accent);
+            margin-left: 12px;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            margin: 0 0 12px;
+            font-size: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: var(--muted);
+            margin: 10px 0 4px;
+        }
+
+        select,
+        input {
+            width: 100%;
+            max-width: 360px;
+            padding: 8px;
+            font-size: 15px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        button.primary {
+            margin-top: 16px;
+            padding: 9px 18px;
+            font-size: 15px;
+            background: var(--accent);
+            color: #fff;
+            border: 0;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button.primary:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 7px 8px;
+            border-bottom: 1px solid var(--line);
+            white-space: nowrap;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .scroll {
+            overflow-x: auto;
+        }
+
+        .msg {
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        .msg.err {
+            color: var(--bad);
+        }
+
+        .msg.ok {
+            color: var(--ok);
+        }
+
+        .state-success {
+            color: var(--ok);
+            font-weight: 600;
+        }
+
+        .state-failed {
+            color: var(--bad);
+            font-weight: 600;
+        }
+
+        .state-running,
+        .state-queued {
+            color: var(--run);
+            font-weight: 600;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 4px 0;
+            font-size: 13px;
+        }
+
+        .bar-label {
+            width: 260px;
+            flex: none;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .bar-track {
+            flex: 1;
+            background: var(--bg);
+            border-radius: 4px;
+            height: 16px;
+        }
+
+        .bar-fill {
+            height: 16px;
+            border-radius: 4px;
+            background: var(--accent);
+        }
+
+        .bar-val {
+            width: 90px;
+            flex: none;
+            text-align: right;
+            color: var(--muted);
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .tag {
+            display: inline-block;
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 1px 8px;
+            margin-right: 4px;
+            font-size: 12px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>MLOps Platform</h1>
+        <nav>
+            <button id="tab-submit" class="active">Submit job</button>
+            <button id="tab-dash">Dashboard</button>
+        </nav>
+        <div class="links"><span class="muted">Open:</span><a id="link-airflow" target="_blank"
+                rel="noopener">Airflow</a><a id="link-mlflow" target="_blank" rel="noopener">MLflow</a></div>
+    </header>
+    <main>
+        <section id="view-submit">
+            <div class="card">
+                <h2>New training job</h2>
+                <label for="pipeline">Pipeline</label>
+                <select id="pipeline"></select>
+                <div id="fields"></div>
+                <button class="primary" id="submit">Start job</button>
+                <div id="submit-msg" class="msg"></div>
+            </div>
+            <div class="card">
+                <h2>Recent jobs</h2>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Pipeline</th>
+                                <th>State</th>
+                                <th>Started</th>
+                                <th>Parameters</th>
+                                <th>Open</th>
+                            </tr>
+                        </thead>
+                        <tbody id="jobs"></tbody>
+                    </table>
+                </div>
+                <div id="jobs-msg" class="msg"></div>
+            </div>
+        </section>
+
+        <section id="view-dash" class="hidden">
+            <div class="card">
+                <h2>Production models (registry)</h2>
+                <div id="models"></div>
+            </div>
+            <div class="card">
+                <h2>Spark scaling and cost (experiment <code>spark-covtype</code>)</h2>
+                <div id="spark-charts"></div>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Run</th>
+                                <th>Master</th>
+                                <th>Rows</th>
+                                <th>Nodes</th>
+                                <th>Cores</th>
+                                <th>Iters</th>
+                                <th>Train s</th>
+                                <th>Rows&middot;iter/s</th>
+                                <th>Cost/iter ($)</th>
+                                <th>CPU avg %</th>
+                                <th>CPU max %</th>
+                                <th>Test acc</th>
+                            </tr>
+                        </thead>
+                        <tbody id="spark-rows"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card">
+                <h2>Hyperparameter tuning (experiment <code>digits-tuning</code>)</h2>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Run</th>
+                                <th>C</th>
+                                <th>Max iter</th>
+                                <th>Val acc</th>
+                                <th>Test acc</th>
+                                <th>Train s</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tune-rows"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="dash-msg" class="msg"></div>
+        </section>
+    </main>
+    <script>
+        const $ = (s) => document.querySelector(s);
+        const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const fmt = (v, d = 2) => (v === undefined || v === null || Number.isNaN(Number(v))) ? "-" : Number(v).toFixed(d);
+
+        async function api(path, opts) {
+            const r = await fetch(path, opts);
+            let body = {};
+            try { body = await r.json(); } catch (e) { /* not json */ }
+            if (!r.ok) throw new Error(body.detail || r.statusText || "request failed");
+            return body;
+        }
+
+        let pipelines = [];
+        let timer = null;
+
+        function showTab(name) {
+            $("#view-submit").classList.toggle("hidden", name !== "submit");
+            $("#view-dash").classList.toggle("hidden", name !== "dash");
+            $("#tab-submit").classList.toggle("active", name === "submit");
+            $("#tab-dash").classList.toggle("active", name === "dash");
+            clearInterval(timer);
+            if (name === "submit") { loadJobs(); timer = setInterval(loadJobs, 5000); }
+            else { loadDashboard(); }
+        }
+
+        function renderFields() {
+            const p = pipelines.find((x) => x.key === $("#pipeline").value);
+            $("#fields").innerHTML = p.fields.map((f) => {
+                const id = "f-" + f.name;
+                let input;
+                if (f.type === "select") {
+                    input = `<select id="${id}">` + f.options.map((o) => `<option value="${esc(o)}"${o === f.default ? " selected" : ""}>${esc(o)}</option>`).join("") + "</select>";
+                } else {
+                    const step = f.type === "integer" ? "1" : "any";
+                    input = `<input id="${id}" type="number" step="${step}" min="${f.min}" max="${f.max}" value="${f.default}">`;
+                }
+                return `<label for="${id}">${esc(f.label)}</label>${input}`;
+            }).join("");
+        }
+
+        async function submitJob() {
+            const p = pipelines.find((x) => x.key === $("#pipeline").value);
+            const params = {};
+            p.fields.forEach((f) => { params[f.name] = $("#f-" + f.name).value; });
+            const btn = $("#submit"), msg = $("#submit-msg");
+            btn.disabled = true; msg.className = "msg"; msg.textContent = "Submitting...";
+            try {
+                const job = await api("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pipeline: p.key, params }) });
+                msg.className = "msg ok";
+                msg.innerHTML = `Job started (${esc(job.state)}). <a href="${esc(job.url)}" target="_blank" rel="noopener">Open in Airflow</a>`;
+                loadJobs();
+            } catch (e) {
+                msg.className = "msg err"; msg.textContent = e.message;
+            } finally { btn.disabled = false; }
+        }
+
+        async function loadJobs() {
+            const msg = $("#jobs-msg");
+            try {
+                const jobs = await api("/api/jobs");
+                msg.textContent = "";
+                $("#jobs").innerHTML = jobs.length ? jobs.map((j) => {
+                    const conf = Object.entries(j.conf).map(([k, v]) => `<span class="tag">${esc(k)}=${esc(v)}</span>`).join("");
+                    const started = j.start ? new Date(j.start).toLocaleString() : (j.logical ? new Date(j.logical).toLocaleString() : "-");
+                    return `<tr><td>${esc(j.dag_id)}</td><td class="state-${esc(j.state)}">${esc(j.state)}</td><td>${esc(started)}</td><td>${conf}</td><td><a href="${esc(j.url)}" target="_blank" rel="noopener">Airflow</a></td></tr>`;
+                }).join("") : `<tr><td colspan="5" class="muted">No jobs yet.</td></tr>`;
+            } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+        }
+
+        function bars(rows, valueKey, unit, digits) {
+            const vals = rows.map((r) => r[valueKey]).filter((v) => v !== undefined && v !== null);
+            if (!vals.length) return `<div class="muted">No data yet.</div>`;
+            const max = Math.max(...vals, 1e-12);
+            return rows.map((r) => {
+                const v = r[valueKey];
+                const w = v === undefined || v === null ? 0 : Math.max(2, (v / max) * 100);
+                return `<div class="bar-row"><div class="bar-label" title="${esc(r.label)}">${esc(r.label)}</div><div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div><div class="bar-val">${fmt(v, digits)} ${esc(unit)}</div></div>`;
+            }).join("");
+        }
+
+        async function loadDashboard() {
+            const msg = $("#dash-msg"); msg.textContent = "";
+            try {
+                const models = await api("/api/models");
+                $("#models").innerHTML = models.length ? `<table><thead><tr><th>Model</th><th>Latest version</th><th>Aliases</th></tr></thead><tbody>` +
+                    models.map((m) => `<tr><td>${esc(m.name)}</td><td>${esc(m.latest_version ?? "-")}</td><td>${m.aliases.map((a) => `<span class="tag">${esc(a.alias)} &rarr; v${esc(a.version)}</span>`).join("") || "-"}</td></tr>`).join("") + "</tbody></table>"
+                    : `<div class="muted">No registered models yet.</div>`;
+
+                const spark = (await api("/api/runs?experiment=spark-covtype")).runs;
+                $("#spark-rows").innerHTML = spark.length ? spark.map((r) => {
+                    const p = r.params, m = r.metrics;
+                    return `<tr><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name || r.run_id.slice(0, 8))}</a></td><td>${esc(p.master)}</td><td>${esc(p.rows)}</td><td>${esc(p.nodes)}</td><td>${esc(p.total_cores)}</td><td>${fmt(m.iterations, 0)}</td><td>${fmt(m.train_seconds, 1)}</td><td>${fmt(m.throughput_rows_per_s, 0)}</td><td>${fmt(m.cost_per_iteration_usd, 6)}</td><td>${fmt(m.cpu_util_avg, 1)}</td><td>${fmt(m.cpu_util_max, 1)}</td><td>${fmt(m.test_accuracy, 4)}</td></tr>`;
+                }).join("") : `<tr><td colspan="12" class="muted">No Spark runs yet. Submit a Spark job first.</td></tr>`;
+                const rows = spark.map((r) => ({
+                    label: `${r.params.master} | ${r.params.nodes}n/${r.params.total_cores}c | ${r.params.rows} rows`,
+                    train_seconds: r.metrics.train_seconds,
+                    throughput: r.metrics.throughput_rows_per_s,
+                    cost: r.metrics.cost_per_iteration_usd,
+                }));
+                $("#spark-charts").innerHTML = rows.length
+                    ? `<div class="muted">Training time (lower is better)</div>${bars(rows, "train_seconds", "s", 1)}<div class="muted" style="margin-top:12px">Throughput (higher is better)</div>${bars(rows, "throughput", "rows&middot;it/s", 0)}<div class="muted" style="margin:12px 0 4px">Cost per iteration</div>${bars(rows, "cost", "$", 6)}`
+                    : "";
+
+                const tune = (await api("/api/runs?experiment=digits-tuning")).runs
+                    .sort((a, b) => (b.metrics.val_accuracy || 0) - (a.metrics.val_accuracy || 0));
+                $("#tune-rows").innerHTML = tune.length ? tune.map((r) => `<tr><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name || r.run_id.slice(0, 8))}</a></td><td>${esc(r.params.C)}</td><td>${esc(r.params.max_iter)}</td><td>${fmt(r.metrics.val_accuracy, 4)}</td><td>${fmt(r.metrics.test_accuracy, 4)}</td><td>${fmt(r.metrics.train_seconds, 1)}</td></tr>`).join("")
+                    : `<tr><td colspan="6" class="muted">No tuning runs yet.</td></tr>`;
+            } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+        }
+
+        (async function init() {
+            try {
+                const cfg = await api("/api/config");
+                $("#link-airflow").href = cfg.airflow; $("#link-mlflow").href = cfg.mlflow;
+                pipelines = await api("/api/pipelines");
+                $("#pipeline").innerHTML = pipelines.map((p) => `<option value="${esc(p.key)}">${esc(p.title)}</option>`).join("");
+                $("#pipeline").addEventListener("change", renderFields);
+                renderFields();
+            } catch (e) { $("#submit-msg").className = "msg err"; $("#submit-msg").textContent = e.message; }
+            $("#submit").addEventListener("click", submitJob);
+            $("#tab-submit").addEventListener("click", () => showTab("submit"));
+            $("#tab-dash").addEventListener("click", () => showTab("dash"));
+            showTab("submit");
+        })();
+    </script>
+</body>
+
+</html>

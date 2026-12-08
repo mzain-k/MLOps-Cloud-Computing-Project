@@ -1,13 +1,33 @@
 """Distributed training with Spark MLlib, tracked and registered in MLflow."""
 import argparse
+import threading
 import time
 
 import mlflow
 import mlflow.sklearn
 import numpy as np
+import psutil
 from mlflow.exceptions import MlflowException
 from mlflow.tracking import MlflowClient
 
+class ResourceSampler(threading.Thread):
+    """Samples CPU % and memory of the whole machine (Docker VM) once per second."""
+
+    def __init__(self, interval: float = 1.0):
+        super().__init__(daemon=True)
+        self.interval = interval
+        self.cpu, self.mem = [], []
+        self._stop_evt = threading.Event()
+
+    def run(self):
+        psutil.cpu_percent(None)  # first call only primes the counter
+        while not self._stop_evt.wait(self.interval):
+            self.cpu.append(psutil.cpu_percent(None))
+            self.mem.append(psutil.virtual_memory().used / 1e6)
+
+    def stop(self):
+        self._stop_evt.set()
+        self.join(timeout=3)
 
 def main():
     p = argparse.ArgumentParser()
@@ -42,9 +62,12 @@ def main():
         featuresCol="features", labelCol="label",
         maxIter=a.max_iter, regParam=a.reg_param, family="multinomial",
     )
+    sampler = ResourceSampler()
+    sampler.start()
     t0 = time.time()
     model = lr.fit(train)
     train_seconds = time.time() - t0
+    sampler.stop()
 
     iters = int(model.summary.totalIterations)
     acc = MulticlassClassificationEvaluator(
@@ -89,6 +112,10 @@ def main():
             "cost_per_iteration_usd": cost / max(iters, 1),
             "val_accuracy": val_acc,
             "test_accuracy": test_acc,
+            "test_accuracy": test_acc,
+            "cpu_util_avg": sum(sampler.cpu) / len(sampler.cpu) if sampler.cpu else 0.0,
+            "cpu_util_max": max(sampler.cpu, default=0.0),
+            "mem_used_mb_max": max(sampler.mem, default=0.0),
         })
         for step, value in enumerate(objective):
             mlflow.log_metric("objective", value, step=step)

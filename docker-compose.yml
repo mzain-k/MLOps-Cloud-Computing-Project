@@ -8,6 +8,7 @@ x-airflow: &airflow
     AIRFLOW__CORE__PARALLELISM: "4"
     AIRFLOW__WEBSERVER__WORKERS: "1"
     AIRFLOW__WEBSERVER__SECRET_KEY: "dev-secret-key"
+    AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session"
     MLFLOW_TRACKING_URI: http://mlflow:5000
     SPARK_DRIVER_HOST: airflow-scheduler
   volumes:
@@ -107,6 +108,22 @@ services:
       airflow-init:
         condition: service_completed_successfully
     mem_limit: 2g
+
+  webui:
+    build: ./webui
+    environment:
+      AIRFLOW_URL: http://airflow-webserver:8080
+      AIRFLOW_USER: admin
+      AIRFLOW_PASSWORD: admin
+      MLFLOW_URL: http://mlflow:5000
+      PUBLIC_AIRFLOW_URL: http://localhost:8080
+      PUBLIC_MLFLOW_URL: http://localhost:5000
+    ports:
+      - "8501:8000"
+    depends_on:
+      - mlflow
+      - airflow-webserver
+    mem_limit: 192m
 
   spark-master:
     build: ./spark
